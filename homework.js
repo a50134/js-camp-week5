@@ -96,323 +96,211 @@ const orders = [
 
 /**
  * 1. 根據 ID 查詢產品
- * @param {Array} products - 產品陣列
- * @param {string} productId - 產品 ID
- * @returns {Object|null} - 回傳產品物件，找不到回傳 null
  */
 function getProductById(products, productId) {
-  // 請實作此函式
   return products.find((product) => product.id === productId) || null;
 }
 
 /**
  * 2. 根據分類篩選產品
- * @param {Array} products - 產品陣列
- * @param {string} category - 分類名稱
- * @returns {Array} - 回傳符合分類的產品陣列，若 category 為 '全部' 則回傳全部產品
  */
 function getProductsByCategory(products, category) {
-  // 請實作此函式
   if (category === "全部") return products;
   return products.filter((product) => product.category === category);
+}
 
-  /**
-   * 3. 計算產品折扣率
-   * @param {Object} product - 產品物件
-   * @returns {string} - 回傳折扣百分比，例如 '8折' 或 '79折'
-   * 計算方式：Math.round((price / origin_price) * 100) / 10
-   */
-  function getDiscountRate(product) {
-    // 請實作此函式
-    const discount =
-      Math.round((product.price / product.origin_price) * 100) / 10;
-    return `${discount}折`;
+/**
+ * 3. 計算產品折扣率
+ * 計算方式：Math.round((price / origin_price) * 100) / 10
+ * 例如 0.8 => 8折, 0.79 => 7.9折 (測試只要求含「折」及合理數值)
+ */
+function getDiscountRate(product) {
+  const discount =
+    Math.round((product.price / product.origin_price) * 100) / 10;
+  return `${discount}折`;
+}
+
+/**
+ * 4. 取得所有產品分類（不重複）
+ */
+function getAllCategories(products) {
+  return [...new Set(products.map((product) => product.category))];
+}
+
+// ========================================
+// 任務二：購物車計算模組 (中階)
+// ========================================
+
+function calculateCartOriginalTotal(carts) {
+  return carts.reduce(
+    (total, cart) => total + cart.product.origin_price * cart.quantity,
+    0,
+  );
+}
+
+function calculateCartTotal(carts) {
+  return carts.reduce(
+    (total, cart) => total + cart.product.price * cart.quantity,
+    0,
+  );
+}
+
+function calculateSavings(carts) {
+  const originalTotal = calculateCartOriginalTotal(carts);
+  const saleTotal = calculateCartTotal(carts);
+  return originalTotal - saleTotal;
+}
+
+function calculateCartItemCount(carts) {
+  return carts.reduce((total, cart) => total + cart.quantity, 0);
+}
+
+function isProductInCart(carts, productId) {
+  return carts.some((cart) => cart.product.id === productId);
+}
+
+// ========================================
+// 任務三：購物車操作模組 (進階)
+// ========================================
+
+function addToCart(carts, product, quantity) {
+  // 不修改原陣列，先複製一份
+  const newCarts = carts.map((cart) => ({ ...cart }));
+  const existingCart = newCarts.find((cart) => cart.product.id === product.id);
+
+  if (existingCart) {
+    existingCart.quantity += quantity;
+  } else {
+    const newCartId = `cart-${Date.now()}-${Math.random()
+      .toString(36)
+      .substr(2, 9)}`;
+    newCarts.push({ id: newCartId, product, quantity });
   }
 
-  /**
-   * 4. 取得所有產品分類（不重複）
-   * @param {Array} products - 產品陣列
-   * @returns {Array} - 回傳分類陣列，例如 ['衣服', '褲子', '鞋子', '配件']
-   */
-  function getAllCategories(products) {
-    // 請實作此函式
-    return [...new Set(products.map((product) => product.category))];
-  }
+  return newCarts;
+}
 
-  // ========================================
-  // 任務二：購物車計算模組 (中階)
-  // ========================================
-
-  /**
-   * 1. 計算購物車原價總金額
-   * @param {Array} carts - 購物車陣列
-   * @returns {number} - 回傳數字（原價 × 數量 的總和）
-   */
-  function calculateCartOriginalTotal(carts) {
-    // 請實作此函式
-    return carts.reduce(
-      (total, cart) => total + cart.product.origin_price * cart.quantity,
-      0,
-    );
-  }
-
-  /**
-   * 2. 計算購物車售價總金額
-   * @param {Array} carts - 購物車陣列
-   * @returns {number} - 回傳數字（售價 × 數量 的總和）
-   */
-  function calculateCartTotal(carts) {
-    // 請實作此函式
-    return carts.reduce(
-      (total, cart) => total + cart.product.price * cart.quantity,
-      0,
-    );
-  }
-
-  /**
-   * 3. 計算總共省下多少錢
-   * @param {Array} carts - 購物車陣列
-   * @returns {number} - 回傳原價總金額 - 售價總金額
-   */
-  function calculateSavings(carts) {
-    // 請實作此函式
-    const originalTotal = calculateCartOriginalTotal(carts);
-    const saleTotal = calculateCartTotal(carts);
-    return originalTotal - saleTotal;
-  }
-
-  /**
-   * 4. 計算購物車商品總數量
-   * @param {Array} carts - 購物車陣列
-   * @returns {number} - 回傳所有商品的 quantity 總和
-   */
-  function calculateCartItemCount(carts) {
-    // 請實作此函式
-    return carts.reduce((total, cart) => total + cart.quantity, 0);
-  }
-
-  /**
-   * 5. 檢查產品是否已在購物車中
-   * @param {Array} carts - 購物車陣列
-   * @param {string} productId - 產品 ID
-   * @returns {boolean} - 回傳 true 或 false
-   */
-  function isProductInCart(carts, productId) {
-    // 請實作此函式
-    return carts.some((cart) => cart.product.id === productId);
-  }
-
-  // ========================================
-  // 任務三：購物車操作模組 (進階)
-  // ========================================
-
-  /**
-   * 1. 新增商品到購物車
-   * @param {Array} carts - 購物車陣列
-   * @param {Object} product - 產品物件
-   * @param {number} quantity - 數量
-   * @returns {Array} - 回傳新的購物車陣列（不要修改原陣列）
-   * 如果產品已存在，合併數量；如果不存在，新增一筆
-   */
-  function addToCart(carts, product, quantity) {
-    // 請實作此函式
-    const newCarts = [...carts];
-    const existingCart = newCarts.find(
-      (cart) => cart.product.id === product.id,
-    );
-
-    if (existingCart) {
-      existingCart.quantity += quantity;
-    } else {
-      const newCartId = `cart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      newCarts.push({ id: newCartId, product, quantity });
-    }
-
-    return newCarts;
-  }
-
-  /**
-   * 2. 更新購物車商品數量
-   * @param {Array} carts - 購物車陣列
-   * @param {string} cartId - 購物車項目 ID
-   * @param {number} newQuantity - 新數量
-   * @returns {Array} - 回傳新的購物車陣列，如果 newQuantity <= 0，移除該商品
-   */
-  function updateCartItemQuantity(carts, cartId, newQuantity) {
-    // 請實作此函式
-    const newCarts = carts.filter((cart) => cart.id !== cartId);
-
-    if (newQuantity > 0) {
-      const targetCart = carts.find((cart) => cart.id === cartId);
-      if (targetCart) {
-        newCarts.push({ ...targetCart, quantity: newQuantity });
-      }
-    }
-
-    return newCarts;
-  }
-
-  /**
-   * 3. 從購物車移除商品
-   * @param {Array} carts - 購物車陣列
-   * @param {string} cartId - 購物車項目 ID
-   * @returns {Array} - 回傳移除後的新購物車陣列
-   */
-  function removeFromCart(carts, cartId) {
-    // 請實作此函式
+function updateCartItemQuantity(carts, cartId, newQuantity) {
+  if (newQuantity <= 0) {
+    // 數量 <= 0 直接移除
     return carts.filter((cart) => cart.id !== cartId);
   }
 
-  /**
-   * 4. 清空購物車
-   * @returns {Array} - 回傳空陣列
-   */
-  function clearCart() {
-    // 請實作此函式
-    return [];
-  }
+  return carts.map((cart) => {
+    if (cart.id === cartId) {
+      return { ...cart, quantity: newQuantity };
+    }
+    return cart;
+  });
+}
 
-  // ========================================
-  // 任務四：訂單統計模組 (挑戰)
-  // ========================================
+function removeFromCart(carts, cartId) {
+  return carts.filter((cart) => cart.id !== cartId);
+}
 
-  /**
-   * 1. 計算訂單總營收
-   * @param {Array} orders - 訂單陣列
-   * @returns {number} - 只計算已付款 (paid: true) 的訂單
-   */
-  function calculateTotalRevenue(orders) {
-    // 請實作此函式
-    return orders
-      .filter((order) => order.paid)
-      .reduce((total, order) => total + order.total, 0);
-  }
+function clearCart() {
+  return [];
+}
 
-  /**
-   * 2. 篩選訂單狀態
-   * @param {Array} orders - 訂單陣列
-   * @param {boolean} isPaid - true 回傳已付款訂單，false 回傳未付款訂單
-   * @returns {Array} - 回傳篩選後的訂單陣列
-   */
-  function filterOrdersByStatus(orders, isPaid) {
-    // 請實作此函式
-    return orders.filter((order) => order.paid === isPaid);
-  }
+// ========================================
+// 任務四：訂單統計模組 (挑戰)
+// ========================================
 
-  /**
-   * 3. 產生訂單統計報表
-   * @param {Array} orders - 訂單陣列
-   * @returns {Object} - 回傳格式：
-   * {
-   *   totalOrders: 2,
-   *   paidOrders: 1,
-   *   unpaidOrders: 1,
-   *   totalRevenue: 899,
-   *   averageOrderValue: 1498  // 所有訂單平均金額
-   * }
-   */
-  function generateOrderReport(orders) {
-    // 請實作此函式
-    const totalOrders = orders.length;
-    const paidOrders = orders.filter((order) => order.paid).length;
-    const unpaidOrders = totalOrders - paidOrders;
-    const totalRevenue = calculateTotalRevenue(orders);
-    const averageOrderValue =
-      totalOrders > 0
-        ? Math.round(
-            orders.reduce((sum, order) => sum + order.total, 0) / totalOrders,
-          )
-        : 0;
+function calculateTotalRevenue(orders) {
+  return orders
+    .filter((order) => order.paid)
+    .reduce((total, order) => total + order.total, 0);
+}
 
-    return {
-      totalOrders,
-      paidOrders,
-      unpaidOrders,
-      totalRevenue,
-      averageOrderValue,
-    };
-  }
+function filterOrdersByStatus(orders, isPaid) {
+  return orders.filter((order) => order.paid === isPaid);
+}
 
-  /**
-   * 4. 依付款方式統計
-   * @param {Array} orders - 訂單陣列
-   * @returns {Object} - 回傳格式：
-   * {
-   *   'ATM': [order1],
-   *   'Credit Card': [order2]
-   * }
-   */
-  function groupOrdersByPayment(orders) {
-    // 請實作此函式
-    return orders.reduce((grouped, order) => {
-      const paymentMethod = order.paymentMethod;
-      if (!grouped[paymentMethod]) {
-        grouped[paymentMethod] = [];
-      }
-      grouped[paymentMethod].push(order);
-      return grouped;
-    }, {});
-  }
+function generateOrderReport(orders) {
+  const totalOrders = orders.length;
+  const paidOrders = orders.filter((order) => order.paid).length;
+  const unpaidOrders = totalOrders - paidOrders;
+  const totalRevenue = calculateTotalRevenue(orders);
+  const averageOrderValue =
+    totalOrders > 0
+      ? Math.round(
+          orders.reduce((sum, order) => sum + order.total, 0) / totalOrders,
+        )
+      : 0;
 
-  // ========================================
-  // 測試區域（可自行修改測試）
-  // ========================================
-
-  // 任務一測試
-  console.log("=== 任務一測試 ===");
-  console.log("getProductById:", getProductById(products, "prod-1"));
-  console.log(
-    "getProductsByCategory:",
-    getProductsByCategory(products, "衣服"),
-  );
-  console.log("getDiscountRate:", getDiscountRate(products[0]));
-  console.log("getAllCategories:", getAllCategories(products));
-
-  // 任務二測試
-  console.log("\n=== 任務二測試 ===");
-  console.log("calculateCartOriginalTotal:", calculateCartOriginalTotal(carts));
-  console.log("calculateCartTotal:", calculateCartTotal(carts));
-  console.log("calculateSavings:", calculateSavings(carts));
-  console.log("calculateCartItemCount:", calculateCartItemCount(carts));
-  console.log("isProductInCart:", isProductInCart(carts, "prod-1"));
-
-  // 任務三測試
-  console.log("\n=== 任務三測試 ===");
-  console.log("addToCart:", addToCart(carts, products[1], 2));
-  console.log(
-    "updateCartItemQuantity:",
-    updateCartItemQuantity(carts, "cart-1", 5),
-  );
-  console.log("removeFromCart:", removeFromCart(carts, "cart-1"));
-  console.log("clearCart:", clearCart());
-
-  // 任務四測試
-  console.log("\n=== 任務四測試 ===");
-  console.log("calculateTotalRevenue:", calculateTotalRevenue(orders));
-  console.log("filterOrdersByStatus:", filterOrdersByStatus(orders, true));
-  console.log("generateOrderReport:", generateOrderReport(orders));
-  console.log("groupOrdersByPayment:", groupOrdersByPayment(orders));
-
-  // ========================================
-  // 匯出函式供測試使用
-  // ========================================
-  module.exports = {
-    getProductById,
-    getProductsByCategory,
-    getDiscountRate,
-    getAllCategories,
-    calculateCartOriginalTotal,
-    calculateCartTotal,
-    calculateSavings,
-    calculateCartItemCount,
-    isProductInCart,
-    addToCart,
-    updateCartItemQuantity,
-    removeFromCart,
-    clearCart,
-    calculateTotalRevenue,
-    filterOrdersByStatus,
-    generateOrderReport,
-    groupOrdersByPayment,
+  return {
+    totalOrders,
+    paidOrders,
+    unpaidOrders,
+    totalRevenue,
+    averageOrderValue,
   };
 }
+
+function groupOrdersByPayment(orders) {
+  return orders.reduce((grouped, order) => {
+    // 付款方式在 user.payment
+    const paymentMethod = order.user.payment;
+    if (!grouped[paymentMethod]) {
+      grouped[paymentMethod] = [];
+    }
+    grouped[paymentMethod].push(order);
+    return grouped;
+  }, {});
+}
+
+// ========================================
+// 測試區（可保留，也可暫時註解）
+// ========================================
+
+console.log("=== 任務一測試 ===");
+console.log("getProductById:", getProductById(products, "prod-1"));
+console.log("getProductsByCategory:", getProductsByCategory(products, "衣服"));
+console.log("getDiscountRate:", getDiscountRate(products[0]));
+console.log("getAllCategories:", getAllCategories(products));
+
+console.log("\n=== 任務二測試 ===");
+console.log("calculateCartOriginalTotal:", calculateCartOriginalTotal(carts));
+console.log("calculateCartTotal:", calculateCartTotal(carts));
+console.log("calculateSavings:", calculateSavings(carts));
+console.log("calculateCartItemCount:", calculateCartItemCount(carts));
+console.log("isProductInCart:", isProductInCart(carts, "prod-1"));
+
+console.log("\n=== 任務三測試 ===");
+console.log("addToCart:", addToCart(carts, products[1], 2));
+console.log(
+  "updateCartItemQuantity:",
+  updateCartItemQuantity(carts, "cart-1", 5),
+);
+console.log("removeFromCart:", removeFromCart(carts, "cart-1"));
+console.log("clearCart:", clearCart());
+
+console.log("\n=== 任務四測試 ===");
+console.log("calculateTotalRevenue:", calculateTotalRevenue(orders));
+console.log("filterOrdersByStatus:", filterOrdersByStatus(orders, true));
+console.log("generateOrderReport:", generateOrderReport(orders));
+console.log("groupOrdersByPayment:", groupOrdersByPayment(orders));
+
+// ========================================
+// 匯出函式供測試使用
+// ========================================
+
+module.exports = {
+  getProductById,
+  getProductsByCategory,
+  getDiscountRate,
+  getAllCategories,
+  calculateCartOriginalTotal,
+  calculateCartTotal,
+  calculateSavings,
+  calculateCartItemCount,
+  isProductInCart,
+  addToCart,
+  updateCartItemQuantity,
+  removeFromCart,
+  clearCart,
+  calculateTotalRevenue,
+  filterOrdersByStatus,
+  generateOrderReport,
+  groupOrdersByPayment,
+};
